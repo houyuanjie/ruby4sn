@@ -1,0 +1,43 @@
+//| mill-version: 1.0.3
+package build
+
+import mill.*, scalalib.*, scalanativelib.*
+
+object `package` extends ScalaNativeModule {
+  def scalaVersion = "3.3.6"
+  def scalaNativeVersion = "0.5.8"
+
+  def fetchConfig(key: String) = {
+    os.proc(
+      "/usr/bin/env", "ruby", 
+      "-r", "rbconfig",
+      "-e", s"puts RbConfig::CONFIG.fetch('${key}')"
+    ).call().out.text()
+  }
+
+  def nativeCompileOptions = Task {
+    val rubyhdrdir = fetchConfig("rubyhdrdir")
+    println(s"rubyhdrdir = ${rubyhdrdir}")
+
+    val rubyarchhdrdir = fetchConfig("rubyarchhdrdir")
+    println(s"rubyarchhdrdir = ${rubyarchhdrdir}")
+
+    Seq(
+      super.nativeCompileOptions(),
+      Seq(
+        s"-I${rubyhdrdir}",
+        s"-I${rubyarchhdrdir}"
+      )
+    ).flatten
+  }
+
+  def nativeLinkingOptions = Task {
+    val LIBRUBYARG = fetchConfig("LIBRUBYARG")
+    println(s"LIBRUBYARG = ${LIBRUBYARG}")
+
+    Seq(
+      super.nativeLinkingOptions(),
+      LIBRUBYARG.split("\\s+").toSeq
+    ).flatten
+  }
+}
